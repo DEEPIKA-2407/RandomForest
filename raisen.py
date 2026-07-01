@@ -1,41 +1,60 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 import pickle
+
+# Page config
+st.set_page_config(page_title="Raisin Classifier", page_icon="🍇")
 
 # Title
 st.title("🍇 Raisin Classification App")
-st.write("Predict whether the raisin is Kecimen or Besni")
+st.write("Predict whether the raisin is **Kecimen** or **Besni**")
 
 # Load model
 @st.cache_resource
 def load_model():
     with open("model.pkl", "rb") as file:
-        model = pickle.load(file)
-    return model
+        return pickle.load(file)
 
 model = load_model()
 
-# Load dataset (to get column names)
-df = pd.read_csv("Raisin_Dataset.csv")
-df["Class"] = df["Class"].map({"Kecimen": 1, "Besni": 0})
-X = df.drop(columns=["Class"])
+# Feature names (IMPORTANT: from your training)
+columns = [
+    "Area",
+    "MajorAxisLength",
+    "MinorAxisLength",
+    "Eccentricity",
+    "ConvexArea",
+    "Extent",
+    "Perimeter"
+]
 
 # Sidebar input
-st.sidebar.header("Enter Feature Values")
+st.sidebar.header("🔧 Enter Feature Values")
 
 input_data = {}
-for col in X.columns:
-    value = st.sidebar.number_input(f"{col}", float(X[col].min()), float(X[col].max()))
-    input_data[col] = value
+for col in columns:
+    input_data[col] = st.sidebar.number_input(
+        label=col,
+        value=0.0
+    )
 
-# Convert input to DataFrame
+# Convert to DataFrame
 input_df = pd.DataFrame([input_data])
+
+# Show input
+st.subheader("📊 Input Features")
+st.write(input_df)
 
 # Prediction
 if st.button("Predict"):
-    prediction = model.predict(input_df)[0]
+    try:
+        prediction = model.predict(input_df)[0]
 
-    if prediction == 1:
-        st.success("Prediction: Kecimen 🍇")
-    else:
-        st.success("Prediction: Besni 🍇")
+        if prediction == 1:
+            st.success("✅ Prediction: Kecimen 🍇")
+        else:
+            st.success("✅ Prediction: Besni 🍇")
+
+    except Exception as e:
+        st.error(f"Error: {e}")
